@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { profile, skills, projects, experience } from "./data";
 import "./App.css";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const rawApi = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = (
+  /^https?:\/\//.test(rawApi) ? rawApi : `https://${rawApi}`
+).replace(/\/+$/, "");
 
 function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -19,8 +22,11 @@ function Contact() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new Error(
+          data.error || "Could not reach the server. Please try again.",
+        );
       setStatus("Message sent! I'll reply soon.");
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
